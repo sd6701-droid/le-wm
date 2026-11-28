@@ -31,6 +31,16 @@ export STABLEWM_HOME="${STABLEWM_HOME:-/gpfs/scratch/$USER/stable-wm}"
 export WANDB_DIR="/gpfs/scratch/$USER/wandb"
 mkdir -p "$WANDB_DIR"
 
+# Keep caches off the small home quota (stable-pretraining writes run folders
+# to ~/.cache/stable-pretraining by default)
+export XDG_CACHE_HOME="/gpfs/scratch/$USER/.cache"
+export SPT_CACHE_DIR="$XDG_CACHE_HOME/stable-pretraining"
+export WANDB_CACHE_DIR="$XDG_CACHE_HOME/wandb"
+export WANDB_DATA_DIR="$XDG_CACHE_HOME/wandb-data"
+export HF_HOME="$XDG_CACHE_HOME/huggingface"
+export TORCH_HOME="$XDG_CACHE_HOME/torch"
+mkdir -p "$SPT_CACHE_DIR"
+
 # Gives each job its own WandB run and checkpoints. Without subdir, every job
 # shares one checkpoint folder and can resume from another job's weights.
 RUN_ID="lewm-$SLURM_JOB_ID"
