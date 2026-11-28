@@ -17,6 +17,7 @@ git add -A -- . \
     ':(exclude,glob)**/*.out' \
     ':(exclude,glob)**/*.ckpt' \
     ':(exclude,glob)wandb/**' \
+    ':(exclude,glob)logs/**' \
     ':(exclude,glob)outputs/**'
 
 if git diff --cached --quiet; then
