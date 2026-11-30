@@ -36,7 +36,7 @@ DATASET="${DATASET:-pusht_expert_train.h5}"
 LOG_DIR="${WORKDIR}/logs"
 MAX_CRASH_RESTARTS="${MAX_CRASH_RESTARTS:-5}"  # crashes only; time-limit requeues are uncounted
 NUM_WORKERS=$(( ${SLURM_CPUS_PER_TASK:-10} - 2 ))
-RUN_ID="lewm-${DATA}-${SLURM_JOB_ID}"
+RUN_ID="${TAG:-lewm}-${DATA}-${SLURM_JOB_ID}"   # TAG names the run, e.g. TAG=lewm-salt-frozen
 
 mkdir -p "${LOG_DIR}"
 cd "${WORKDIR}"

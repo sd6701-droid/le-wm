@@ -1,0 +1,46 @@
+# LeWM with a pretrained SALT encoder (mean-pooled patch tokens as the frame embedding).
+_target_: jepa.JEPA
+
+encoder:
+  _target_: salt_encoder.SaltEncoder
+  arch: salt_vit_small_rope # ViT-S/16, 384-d
+  # copy of p-salt/results/student_ssv2_500ep/salt_tube2_T_bidir_decbidir_mse_fps4/checkpoints/18fe25e7/epoch_0500/checkpoint.pth
+  checkpoint: /gpfs/scratch/sd6701/stable-wm/pretrained/salt_tube2_T_bidir_decbidir_mse_fps4_ep500.pth
+  key: encoder
+  freeze: true # false = finetune the encoder end-to-end
+
+predictor:
+  _target_: module.ARPredictor
+  num_frames: ${history_size}
+  input_dim: ${embed_dim}
+  hidden_dim: ${embed_dim}
+  output_dim: ${embed_dim}
+  depth: 6
+  heads: 16
+  mlp_dim: 2048
+  dim_head: 64
+  dropout: 0.1
+  emb_dropout: 0.0
+
+action_encoder:
+  _target_: module.Embedder
+  input_dim: ???
+  emb_dim: ${embed_dim}
+
+projector:
+  _target_: module.MLP
+  input_dim: 384 # SALT ViT-S width
+  output_dim: ${embed_dim}
+  hidden_dim: 2048
+  norm_fn:
+    _target_: torch.nn.BatchNorm1d
+    _partial_: true
+
+pred_proj:
+  _target_: module.MLP
+  input_dim: ${embed_dim}
+  output_dim: ${embed_dim}
+  hidden_dim: 2048
+  norm_fn:
+    _target_: torch.nn.BatchNorm1d
+    _partial_: true
