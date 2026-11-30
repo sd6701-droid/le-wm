@@ -42,5 +42,13 @@ eval:
         goal_state:
           value: goal_state
           
+wandb:
+  enabled: false
+  project: le-wm
+  entity: null
+  name: null # defaults to eval-<policy>
+  group: null
+  num_videos: 8 # rollout videos to upload
+
 output:
   filename: pusht_results.txt

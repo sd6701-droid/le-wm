@@ -46,6 +46,44 @@ def get_dataset(cfg, dataset_name):
     )
     return dataset
 
+def log_to_wandb(cfg, metrics, eval_time, video_dir, since):
+    """Log the eval metrics (and a few rollout videos) to a new WandB run."""
+    wandb_cfg = cfg.get("wandb")
+    if not wandb_cfg or not wandb_cfg.get("enabled", False):
+        return
+    import wandb
+
+    run = wandb.init(
+        project=wandb_cfg.get("project"),
+        entity=wandb_cfg.get("entity"),
+        name=wandb_cfg.get("name") or f"eval-{cfg.policy}",
+        group=wandb_cfg.get("group"),
+        job_type="eval",
+        config=OmegaConf.to_container(cfg, resolve=True),
+    )
+    log = {"eval/time_s": eval_time}
+    for key, value in metrics.items():
+        value = np.asarray(value)
+        if value.ndim == 0:
+            log[f"eval/{key}"] = value.item()
+        elif key == "episode_successes":
+            log["eval/num_success"] = int(value.sum())
+            log["eval/episode_successes"] = wandb.Table(
+                columns=["episode", "success"],
+                data=[[i, bool(v)] for i, v in enumerate(value.ravel())],
+            )
+
+    # only the videos written by this run (the folder is shared across runs)
+    videos = sorted(
+        p for p in Path(video_dir).glob("*.mp4") if p.stat().st_mtime >= since
+    )
+    for path in videos[: wandb_cfg.get("num_videos", 8)]:
+        log[f"eval/video/{path.stem}"] = wandb.Video(str(path))
+
+    run.log(log)
+    run.finish()
+
+
 @hydra.main(version_base=None, config_path="./config/eval", config_name="pusht")
 def run(cfg: DictConfig):
     """Run evaluation of dinowm vs random policy."""
@@ -167,6 +205,8 @@ def run(cfg: DictConfig):
         f.write("==== RESULTS ====\n")
         f.write(f"metrics: {metrics}\n")
         f.write(f"evaluation_time: {end_time - start_time} seconds\n")
+
+    log_to_wandb(cfg, metrics, end_time - start_time, results_path.parent, start_time)
 
 
 if __name__ == "__main__":
